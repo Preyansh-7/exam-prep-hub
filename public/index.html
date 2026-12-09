@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Prep Hub — IMPs &amp; MCQ Practice</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --font-scale: 1;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: rgba(59, 130, 246, 0.16); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .top-controls { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+    .search-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      width: 260px;
+      max-width: 100%;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .icon-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+    .exam-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .stats-bar {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .subj-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .subj-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .subj-code {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(59, 130, 246, 0.16); color: var(--accent);
+    }
+    .subj-name { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
+    .subj-desc { font-size: 13px; color: var(--muted); margin: 0; }
+    .prog-wrap { background: var(--surface-2); border-radius: 999px; height: 7px; overflow: hidden; }
+    .prog-fill { background: var(--green); height: 100%; transition: width 0.25s; }
+    .prog-lbl { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+    .btn-imp, .btn-mcq {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-imp { background: var(--amber-bg); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+    .btn-mcq { background: var(--green-bg); color: var(--green); border-color: rgba(16,185,129,0.3); }
+
+    /* Full-Screen Reader Overlay */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      overflow-y: auto;
+    }
+    .ov-head {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ov-left { display: flex; align-items: center; gap: 10px; }
+    .ov-title { font-size: 16px; font-weight: 700; }
+    .ov-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ov-body {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 16px 70px;
+      font-size: calc(15px * var(--font-scale));
+    }
+    .filter-bar {
+      display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;
+    }
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .q-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-imp {
+      background: var(--amber-bg); color: var(--amber);
+      padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    }
+    .badge-mcq {
+      background: var(--green-bg); color: var(--green);
+      padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    }
+    .badge-unit {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    }
+    .q-title { font-size: 1.08em; font-weight: 700; margin: 0 0 10px 0; }
+    .q-actions { display: flex; gap: 6px; align-items: center; }
+    .mini-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .mini-btn.done { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+    .mini-btn.bm { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+    .ans-body ul, .ans-body ol { margin: 6px 0; padding-left: 20px; }
+    .ans-body li { margin-bottom: 4px; }
+    .ans-body code {
+      background: var(--surface-2); padding: 1px 5px; border-radius: 4px;
+      font-family: Consolas, monospace; font-size: 0.9em;
+    }
+    .ans-body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.92em; }
+    .ans-body th, .ans-body td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .ans-body th { background: var(--surface-2); }
+    .diag-grid {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
+    }
+    .diag-item {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px; text-align: center; cursor: zoom-in; max-width: 280px;
+    }
+    .diag-item img { max-width: 100%; max-height: 170px; display: block; margin: 0 auto; }
+    .diag-cap { font-size: 11px; color: #475569; margin-top: 4px; }
+
+    /* MCQ Options */
+    .opt-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .opt-btn {
+      text-align: left; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 0.95em; cursor: pointer;
+      display: flex; gap: 10px; align-items: center;
+    }
+    .opt-btn:hover { border-color: var(--accent); }
+    .opt-btn.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .opt-btn.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .exp-box {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+      background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent);
+      font-size: 0.9em; display: none;
+    }
+    /* Lightbox */
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 20px;
+    }
+    #lightbox img { max-width: 95vw; max-height: 90vh; background: #fff; border-radius: 8px; padding: 6px; }
+    /* Jumper Modal */
+    #jumper-drawer {
+      display: none; position: fixed; inset: 0; z-index: 150;
+      background: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 16px;
+    }
+    .jumper-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; max-width: 440px; width: 100%;
+    }
+    .jumper-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px;
+    }
+    .jump-num {
+      padding: 8px 0; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .jump-num.mastered { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    @media print {
+      header, .ov-head, .filter-bar, .q-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">E</div>
+      <div>
+        <div class="brand-title">Exam Prep Hub</div>
+        <div class="brand-sub">High-Yield IMPs, Quick Revision &amp; MCQ Practice</div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <input type="text" class="search-box" id="global-search" placeholder="Search subjects, IMPs, MCQs..." />
+      <button class="icon-btn" id="theme-btn">Theme</button>
+      <a href="/admin.html" class="icon-btn" style="text-decoration:none;">Admin</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="exam-tabs" id="exam-tabs"></div>
+    <div class="stats-bar" id="stats-bar">Loading exams...</div>
+    <div class="grid" id="subjects-grid"></div>
+  </main>
+
+  <div id="overlay">
+    <div class="ov-head">
+      <div class="ov-left">
+        <button class="icon-btn" id="close-ov">&larr; Back</button>
+        <div class="ov-title" id="ov-title"></div>
+      </div>
+      <div class="ov-tools" id="ov-tools"></div>
+    </div>
+    <div class="ov-body" id="ov-body"></div>
+  </div>
+
+  <div id="lightbox" onclick="this.style.display='none'">
+    <img id="lb-img" src="" alt="Zoomed diagram" />
+  </div>
+
+  <div id="jumper-drawer" onclick="if(event.target===this)this.style.display='none'">
+    <div class="jumper-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Jump to Question</strong>
+        <button class="mini-btn" onclick="document.getElementById('jumper-drawer').style.display='none'">Close</button>
+      </div>
+      <div class="jumper-grid" id="jumper-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = "/.netlify/functions/api";
+    let catalog = { exams: [] };
+    let activeExamId = null;
+    let activeMode = null; // { type: 'imp'|'mcq', subj }
+    let impRevisionMode = false;
+    let impUnitFilter = "All";
+    let mcqUnitFilter = "All";
+    let mcqMissedOnly = false;
+    let mcqShuffled = false;
+    let mcqAnswers = {}; // mcqId -> { chosen, correct }
+    let fontScale = parseFloat(localStorage.getItem("font_scale") || "1");
+    document.documentElement.style.setProperty("--font-scale", fontScale);
+
+    const savedTheme = localStorage.getItem("hub_theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    document.getElementById("theme-btn").onclick = () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const nxt = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nxt);
+      localStorage.setItem("hub_theme", nxt);
+    };
+
+    function getSet(key) {
+      try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); }
+      catch { return new Set(); }
+    }
+    function saveSet(key, set) {
+      localStorage.setItem(key, JSON.stringify([...set]));
+    }
+    let masteredSet = getSet("mastered_imps_v1");
+    let bookmarkSet = getSet("bookmark_imps_v1");
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function init() {
+      const res = await fetch(`${API}?action=get_catalog`, { cache: "no-store" });
+      catalog = await res.json();
+      if (catalog.exams.length) {
+        activeExamId = catalog.exams[0].id;
+      }
+      renderHome();
+    }
+
+    function renderHome() {
+      const q = (document.getElementById("global-search").value || "").trim().toLowerCase();
+      const tabsEl = document.getElementById("exam-tabs");
+      tabsEl.innerHTML = catalog.exams.map(ex => `
+        <button class="pill ${ex.id === activeExamId ? "active" : ""}" onclick="selectExam('${ex.id}')">${escapeHtml(ex.name)}</button>
+      `).join("");
+
+      const exam = catalog.exams.find(e => e.id === activeExamId);
+      if (!exam) {
+        document.getElementById("stats-bar").textContent = "No exams found. Add one in Admin.";
+        document.getElementById("subjects-grid").innerHTML = "";
+        return;
+      }
+
+      const subjs = exam.subjects.filter(s => {
+        if (!q) return true;
+        if (s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)) return true;
+        if ((s.imps || []).some(i => i.question.toLowerCase().includes(q))) return true;
+        if ((s.mcqs || []).some(m => m.q.toLowerCase().includes(q))) return true;
+        return false;
+      });
+
+      const totalImps = subjs.reduce((a, s) => a + (s.imps || []).length, 0);
+      const totalMcqs = subjs.reduce((a, s) => a + (s.mcqs || []).length, 0);
+      document.getElementById("stats-bar").textContent = `${exam.name} • ${subjs.length} Subject(s) • ${totalImps} IMPs • ${totalMcqs} MCQs`;
+
+      document.getElementById("subjects-grid").innerHTML = subjs.map(s => {
+        const impCount = (s.imps || []).length;
+        const mcqCount = (s.mcqs || []).length;
+        const doneCount = (s.imps || []).filter(i => masteredSet.has(i.id)).length;
+        const pct = impCount ? Math.round((doneCount / impCount) * 100) : 0;
+        return `
+          <div class="subj-card">
+            <div class="subj-top">
+              <div>
+                <span class="subj-code">${escapeHtml(s.code)}</span>
+                <div class="subj-name">${escapeHtml(s.name)}</div>
+                <p class="subj-desc">${escapeHtml(s.description || "")}</p>
+              </div>
+            </div>
+            <div>
+              <div class="prog-lbl"><span>Revision Progress</span><span>${doneCount}/${impCount} (${pct}%)</span></div>
+              <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-imp" onclick="openImps('${s.id}')"><span>IMP Questions</span><span>${impCount}</span></button>
+              <button class="btn-mcq" onclick="openMcqs('${s.id}')"><span>MCQ Practice</span><span>${mcqCount}</span></button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.selectExam = (id) => { activeExamId = id; renderHome(); };
+    document.getElementById("global-search").addEventListener("input", () => {
+      if (activeMode) {
+        if (activeMode.type === "imp") renderImps();
+        else renderMcqs();
+      } else {
+        renderHome();
+      }
+    });
+
+    function getSubject(subjId) {
+      const exam = catalog.exams.find(e => e.id === activeExamId);
+      return exam ? exam.subjects.find(s => s.id === subjId) : null;
+    }
+
+    window.openImps = (subjId) => {
+      const subj = getSubject(subjId);
+      if (!subj) return;
+      activeMode = { type: "imp", subj };
+      impUnitFilter = "All";
+      document.getElementById("overlay").style.display = "block";
+      document.getElementById("ov-title").textContent = `${subj.name} — IMP Questions`;
+      renderImps();
+    };
+
+    window.openMcqs = (subjId) => {
+      const subj = getSubject(subjId);
+      if (!subj) return;
+      activeMode = { type: "mcq", subj };
+      mcqUnitFilter = "All";
+      mcqMissedOnly = false;
+      document.getElementById("overlay").style.display = "block";
+      document.getElementById("ov-title").textContent = `${subj.name} — MCQ Practice`;
+      renderMcqs();
+    };
+
+    document.getElementById("close-ov").onclick = () => {
+      document.getElementById("overlay").style.display = "none";
+      activeMode = null;
+      renderHome();
+    };
+
+    function changeFont(delta) {
+      fontScale = Math.min(1.4, Math.max(0.8, +(fontScale + delta).toFixed(2)));
+      localStorage.setItem("font_scale", fontScale);
+      document.documentElement.style.setProperty("--font-scale", fontScale);
+    }
+
+    function renderImps() {
+      const subj = activeMode.subj;
+      const imps = subj.imps || [];
+      const units = ["All", ...new Set(imps.map(i => i.unit).filter(Boolean)), "Bookmarked"];
+      const q = (document.getElementById("global-search").value || "").trim().toLowerCase();
+
+      document.getElementById("ov-tools").innerHTML = `
+        <button class="icon-btn" onclick="impRevisionMode=!impRevisionMode;renderImps()">
+          ${impRevisionMode ? "Mode: Quick Revision" : "Mode: Full Answer"}
+        </button>
+        <button class="icon-btn" onclick="openJumper()">Jump Q#</button>
+        <button class="icon-btn" onclick="changeFont(-0.1)">A-</button>
+        <button class="icon-btn" onclick="changeFont(0.1)">A+</button>
+      `;
+
+      const filtered = imps.filter(i => {
+        if (impUnitFilter === "Bookmarked" && !bookmarkSet.has(i.id)) return false;
+        else if (impUnitFilter !== "All" && impUnitFilter !== "Bookmarked" && i.unit !== impUnitFilter) return false;
+        if (q && !i.question.toLowerCase().includes(q) && !(i.fullHtml || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const doneCount = imps.filter(i => masteredSet.has(i.id)).length;
+      const filterBar = `
+        <div class="filter-bar">
+          ${units.map(u => `<button class="pill ${impUnitFilter === u ? "active" : ""}" onclick="impUnitFilter='${u}';renderImps()">${escapeHtml(u)}</button>`).join("")}
+          <span style="margin-left:auto;font-size:13px;color:var(--muted);">${doneCount}/${imps.length} Revised</span>
+        </div>
+      `;
+
+      const cards = filtered.map(item => {
+        const isDone = masteredSet.has(item.id);
+        const isBm = bookmarkSet.has(item.id);
+        const bodyHtml = impRevisionMode
+          ? `<ul>${(item.quick || []).map(b => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          : (item.fullHtml || "");
+        const diagsHtml = (!impRevisionMode && item.diagrams && item.diagrams.length)
+          ? `<div class="diag-grid">${item.diagrams.map(d => `
+              <div class="diag-item" onclick="zoomImg('${escapeHtml(d.src)}')">
+                <img src="${escapeHtml(d.src)}" loading="lazy" alt="${escapeHtml(d.caption || "")}" />
+                <div class="diag-cap">${escapeHtml(d.caption || "Tap to zoom")}</div>
+              </div>`).join("")}</div>`
+          : "";
+
+        return `
+          <div class="q-card" id="qcard-${item.num}">
+            <div class="q-top">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge-imp">IMP ${item.num}</span>
+                ${item.unit ? `<span class="badge-unit">${escapeHtml(item.unit)}</span>` : ""}
+              </div>
+              <div class="q-actions">
+                <button class="mini-btn ${isBm ? "bm" : ""}" onclick="toggleBookmark('${item.id}')">${isBm ? "★ Saved" : "☆ Save"}</button>
+                <button class="mini-btn ${isDone ? "done" : ""}" onclick="toggleMastered('${item.id}')">${isDone ? "✓ Revised" : "Mark Revised"}</button>
+              </div>
+            </div>
+            <div class="q-title">${escapeHtml(item.question)}</div>
+            <div class="ans-body">${bodyHtml}</div>
+            ${diagsHtml}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("ov-body").innerHTML = filterBar + (cards || "<p>No matching IMP questions.</p>");
+    }
+
+    window.toggleMastered = (id) => {
+      if (masteredSet.has(id)) masteredSet.delete(id); else masteredSet.add(id);
+      saveSet("mastered_imps_v1", masteredSet);
+      renderImps();
+    };
+    window.toggleBookmark = (id) => {
+      if (bookmarkSet.has(id)) bookmarkSet.delete(id); else bookmarkSet.add(id);
+      saveSet("bookmark_imps_v1", bookmarkSet);
+      renderImps();
+    };
+    window.zoomImg = (src) => {
+      document.getElementById("lb-img").src = src;
+      document.getElementById("lightbox").style.display = "flex";
+    };
+    window.openJumper = () => {
+      const imps = activeMode.subj.imps || [];
+      document.getElementById("jumper-grid").innerHTML = imps.map(i => `
+        <button class="jump-num ${masteredSet.has(i.id) ? "mastered" : ""}" onclick="jumpToQ(${i.num})">Q${i.num}</button>
+      `).join("");
+      document.getElementById("jumper-drawer").style.display = "flex";
+    };
+    window.jumpToQ = (num) => {
+      document.getElementById("jumper-drawer").style.display = "none";
+      impUnitFilter = "All";
+      renderImps();
+      const el = document.getElementById("qcard-" + num);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    function renderMcqs() {
+      const subj = activeMode.subj;
+      let mcqs = [...(subj.mcqs || [])];
+      const units = ["All", ...new Set(mcqs.map(m => m.unit).filter(Boolean))];
+      const q = (document.getElementById("global-search").value || "").trim().toLowerCase();
+
+      if (mcqShuffled) {
+        mcqs.sort((a, b) => a.id.localeCompare(b.id) * 0.5 + (Math.sin(a.q.length) - Math.sin(b.q.length)));
+      }
+
+      const attempted = mcqs.filter(m => mcqAnswers[m.id]);
+      const score = attempted.filter(m => mcqAnswers[m.id].correct).length;
+
+      document.getElementById("ov-tools").innerHTML = `
+        <span class="badge-mcq">Score: ${score}/${attempted.length}</span>
+        <button class="icon-btn" onclick="mcqMissedOnly=!mcqMissedOnly;renderMcqs()">${mcqMissedOnly ? "Show All" : "Missed Only"}</button>
+        <button class="icon-btn" onclick="mcqAnswers={};renderMcqs()">Reset</button>
+      `;
+
+      const filtered = mcqs.filter(m => {
+        if (mcqUnitFilter !== "All" && m.unit !== mcqUnitFilter) return false;
+        if (mcqMissedOnly && (!mcqAnswers[m.id] || mcqAnswers[m.id].correct)) return false;
+        if (q && !m.q.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const filterBar = `
+        <div class="filter-bar">
+          ${units.map(u => `<button class="pill ${mcqUnitFilter === u ? "active" : ""}" onclick="mcqUnitFilter='${u}';renderMcqs()">${escapeHtml(u)}</button>`).join("")}
+        </div>
+      `;
+
+      const letters = ["A", "B", "C", "D"];
+      const cards = filtered.map((m, idx) => {
+        const state = mcqAnswers[m.id];
+        return `
+          <div class="q-card">
+            <div class="q-top">
+              <span class="badge-mcq">MCQ ${idx + 1}</span>
+              ${m.unit ? `<span class="badge-unit">${escapeHtml(m.unit)}</span>` : ""}
+            </div>
+            <div class="q-title">${escapeHtml(m.q)}</div>
+            <div class="opt-list">
+              ${(m.opts || []).map((opt, oi) => {
+                let cls = "opt-btn";
+                if (state) {
+                  if (oi === m.ans) cls += " correct";
+                  else if (oi === state.chosen && !state.correct) cls += " wrong";
+                }
+                return `<button class="${cls}" onclick="pickMcq('${m.id}', ${oi}, ${m.ans})"><strong>${letters[oi] || oi + 1}.</strong> <span>${escapeHtml(opt)}</span></button>`;
+              }).join("")}
+            </div>
+            <div class="exp-box" style="display:${state && m.exp ? "block" : "none"}">
+              <strong>Explanation:</strong> ${escapeHtml(m.exp || "")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("ov-body").innerHTML = filterBar + (cards || "<p>No matching MCQs.</p>");
+    }
+
+    window.pickMcq = (id, chosen, ans) => {
+      mcqAnswers[id] = { chosen, correct: chosen === ans };
+      renderMcqs();
+    };
+
+    init();
+  </script>
+</body>
+</html>

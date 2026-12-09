@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Prep Hub — Admin CMS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0b1120; color: #f1f5f9;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card {
+      background: #111827; border: 1px solid #273549; border-radius: 12px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; color: #60a5fa; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: #f8fafc; }
+    h3 { margin: 12px 0 8px; font-size: 14px; color: #93c5fd; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea {
+      background: #1e293b; border: 1px solid #334155; color: #f1f5f9;
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; width: 100%;
+    }
+    textarea { min-height: 80px; font-family: inherit; }
+    .w-auto { width: auto; flex: 1; min-width: 160px; }
+    button {
+      padding: 8px 14px; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-gray { background: #334155; color: #f1f5f9; }
+    .item {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; padding: 10px 0; border-bottom: 1px solid #1e293b;
+    }
+    .item:last-child { border-bottom: none; }
+    .meta { font-size: 12px; color: #94a3b8; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { padding: 7px 14px; border-radius: 8px; background: #1e293b; color: #94a3b8; cursor: pointer; border: 1px solid #334155; font-weight: 600; font-size: 13px; }
+    .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #10b981; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; display: none; z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="login-card">
+      <h1>Exam Prep Hub — Admin CMS</h1>
+      <p class="meta">Enter your Netlify <code>ADMIN_KEY</code> (default: <code>admin1234</code>).</p>
+      <div class="row">
+        <input type="password" id="admin-key" class="w-auto" placeholder="Admin Key" />
+        <button class="btn-blue" onclick="login()">Unlock CMS</button>
+        <a href="/" class="meta" style="margin-left:auto;">&larr; Back to Site</a>
+      </div>
+      <p id="login-err" style="color:#f87171;font-size:13px;margin:8px 0 0;"></p>
+    </div>
+
+    <div id="cms" style="display:none;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h1>Exam &amp; Content Manager</h1>
+            <div class="meta">Add/remove exams, subjects, IMP Q&amp;As, and MCQs live.</div>
+          </div>
+          <div class="row">
+            <a href="/" class="btn-gray" style="text-decoration:none;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;">View Site</a>
+            <button class="btn-red" onclick="resetSeed()">Reset Default NS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exams & Subjects Selector -->
+      <div class="card">
+        <h2>1. Select or Add Exam &amp; Subject</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="sel-exam" class="w-auto" onchange="onExamChange()"></select>
+          <button class="btn-red" onclick="deleteExam()">Delete Exam</button>
+        </div>
+        <div class="row" style="margin-bottom:14px;">
+          <input id="new-exam-name" class="w-auto" placeholder="New Exam Name (e.g. Mid-Sem 2026)" />
+          <button class="btn-green" onclick="addExam()">+ Add Exam</button>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <select id="sel-subj" class="w-auto" onchange="renderSubjectItems()"></select>
+          <button class="btn-red" onclick="deleteSubject()">Delete Subject</button>
+        </div>
+        <div class="row">
+          <input id="new-subj-code" style="width:90px;" placeholder="Code (NS)" />
+          <input id="new-subj-name" class="w-auto" placeholder="Subject Name (e.g. Network Security)" />
+          <input id="new-subj-desc" class="w-auto" placeholder="Short description" />
+          <button class="btn-green" onclick="addSubject()">+ Add Subject</button>
+        </div>
+      </div>
+
+      <!-- Content Editor -->
+      <div class="card" id="editor-card">
+        <div class="tabs">
+          <button class="tab active" id="tab-imp" onclick="switchTab('imp')">IMP Questions (<span id="cnt-imp">0</span>)</button>
+          <button class="tab" id="tab-mcq" onclick="switchTab('mcq')">MCQs (<span id="cnt-mcq">0</span>)</button>
+          <button class="tab" id="tab-bulk" onclick="switchTab('bulk')">Bulk Import</button>
+        </div>
+
+        <!-- IMP Panel -->
+        <div id="panel-imp">
+          <h3>Add New IMP Question</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="imp-unit" style="width:120px;" placeholder="Unit 1" />
+            <input id="imp-q" class="w-auto" placeholder="Question text..." />
+          </div>
+          <textarea id="imp-quick" placeholder="Quick Revision bullets (one per line)..." style="margin-bottom:8px;"></textarea>
+          <textarea id="imp-full" placeholder="Full Answer (supports HTML like <p>, <ul>, <li>, <strong> or plain text)..." style="margin-bottom:8px;"></textarea>
+          <div class="row" style="margin-bottom:12px;">
+            <input type="file" id="imp-img" accept="image/*" class="w-auto" />
+            <input id="imp-cap" class="w-auto" placeholder="Diagram caption (optional)" />
+            <button class="btn-blue" onclick="addImp()">+ Add IMP</button>
+          </div>
+          <h3>Existing IMPs</h3>
+          <div id="list-imp"></div>
+        </div>
+
+        <!-- MCQ Panel -->
+        <div id="panel-mcq" style="display:none;">
+          <h3>Add New MCQ</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mcq-unit" style="width:120px;" placeholder="Unit 1" />
+            <input id="mcq-q" class="w-auto" placeholder="MCQ question..." />
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mcq-a" class="w-auto" placeholder="Option A" />
+            <input id="mcq-b" class="w-auto" placeholder="Option B" />
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mcq-c" class="w-auto" placeholder="Option C (optional for T/F)" />
+            <input id="mcq-d" class="w-auto" placeholder="Option D (optional)" />
+          </div>
+          <div class="row" style="margin-bottom:12px;">
+            <select id="mcq-ans" style="width:160px;">
+              <option value="0">Correct: A</option>
+              <option value="1">Correct: B</option>
+              <option value="2">Correct: C</option>
+              <option value="3">Correct: D</option>
+            </select>
+            <input id="mcq-exp" class="w-auto" placeholder="Explanation (optional)" />
+            <button class="btn-blue" onclick="addMcq()">+ Add MCQ</button>
+          </div>
+          <h3>Existing MCQs</h3>
+          <div id="list-mcq"></div>
+        </div>
+
+        <!-- Bulk Import Panel -->
+        <div id="panel-bulk" style="display:none;">
+          <h3>Bulk Import IMPs or MCQs</h3>
+          <p class="meta">Paste MCQs using format: <code>Q: question / A) opt1 / B) opt2 / C) opt3 / D) opt4 / Ans: B / Exp: reason</code> (separated by blank lines), OR paste a JSON array.</p>
+          <textarea id="bulk-text" style="min-height:170px;margin-bottom:10px;" placeholder="Q: What does SSL stand for?&#10;A) Secure Socket Layer&#10;B) Simple Socket Layer&#10;C) System Security Layer&#10;D) None&#10;Ans: A&#10;Exp: SSL stands for Secure Socket Layer."></textarea>
+          <div class="row">
+            <button class="btn-green" onclick="bulkImportMcqs()">Import as MCQs</button>
+            <button class="btn-blue" onclick="bulkImportImps()">Import Lines as IMP Questions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast">Saved!</div>
+
+  <script>
+    const API = "/.netlify/functions/api";
+    let adminKey = sessionStorage.getItem("hub_admin_key") || "";
+    let catalog = { exams: [] };
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2200);
+    }
+
+    async function login() {
+      const input = document.getElementById("admin-key").value.trim();
+      if (input) adminKey = input;
+      const res = await fetch(`${API}?action=admin_verify`, { headers: { "x-admin-key": adminKey } });
+      if (!res.ok) {
+        document.getElementById("login-err").textContent = "Invalid Admin Key.";
+        return;
+      }
+      sessionStorage.setItem("hub_admin_key", adminKey);
+      const data = await res.json();
+      catalog = data.data;
+      document.getElementById("login-card").style.display = "none";
+      document.getElementById("cms").style.display = "block";
+      populateExams();
+    }
+
+    async function saveCatalog(msg = "Saved to Netlify!") {
+      const res = await fetch(`${API}?action=save_catalog`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify(catalog)
+      });
+      if (res.ok) toast(msg);
+      else alert("Error saving catalog!");
+    }
+
+    window.resetSeed = async () => {
+      if (!confirm("Reset catalog back to the default Network Security seed?")) return;
+      const res = await fetch(`${API}?action=reset_seed`, {
+        method: "POST", headers: { "x-admin-key": adminKey }
+      });
+      const data = await res.json();
+      catalog = data.data;
+      populateExams();
+      toast("Reset to default NS data!");
+    };
+
+    function populateExams() {
+      const sel = document.getElementById("sel-exam");
+      sel.innerHTML = catalog.exams.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+      onExamChange();
+    }
+
+    function getExam() {
+      const id = document.getElementById("sel-exam").value;
+      return catalog.exams.find(e => e.id === id);
+    }
+
+    function getSubj() {
+      const ex = getExam();
+      if (!ex) return null;
+      const sid = document.getElementById("sel-subj").value;
+      return ex.subjects.find(s => s.id === sid);
+    }
+
+    window.onExamChange = () => {
+      const ex = getExam();
+      const sel = document.getElementById("sel-subj");
+      sel.innerHTML = ex ? ex.subjects.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join("") : "";
+      renderSubjectItems();
+    };
+
+    window.addExam = async () => {
+      const name = document.getElementById("new-exam-name").value.trim();
+      if (!name) return;
+      const id = "exam-" + Date.now();
+      catalog.exams.push({ id, name, subtitle: "", subjects: [] });
+      document.getElementById("new-exam-name").value = "";
+      await saveCatalog("Exam added!");
+      populateExams();
+      document.getElementById("sel-exam").value = id;
+      onExamChange();
+    };
+
+    window.deleteExam = async () => {
+      const ex = getExam();
+      if (!ex || !confirm(`Delete exam "${ex.name}" and all its subjects?`)) return;
+      catalog.exams = catalog.exams.filter(e => e.id !== ex.id);
+      await saveCatalog("Exam deleted!");
+      populateExams();
+    };
+
+    window.addSubject = async () => {
+      const ex = getExam();
+      if (!ex) return alert("Add an exam first.");
+      const code = document.getElementById("new-subj-code").value.trim() || "SUBJ";
+      const name = document.getElementById("new-subj-name").value.trim();
+      const desc = document.getElementById("new-subj-desc").value.trim();
+      if (!name) return;
+      const id = code.toLowerCase().replace(/[^a-z0-9]/g, "") + "-" + Date.now();
+      ex.subjects.push({ id, code, name, description: desc, imps: [], mcqs: [] });
+      document.getElementById("new-subj-code").value = "";
+      document.getElementById("new-subj-name").value = "";
+      document.getElementById("new-subj-desc").value = "";
+      await saveCatalog("Subject added!");
+      onExamChange();
+      document.getElementById("sel-subj").value = id;
+      renderSubjectItems();
+    };
+
+    window.deleteSubject = async () => {
+      const ex = getExam();
+      const s = getSubj();
+      if (!ex || !s || !confirm(`Delete subject "${s.name}"?`)) return;
+      ex.subjects = ex.subjects.filter(x => x.id !== s.id);
+      await saveCatalog("Subject deleted!");
+      onExamChange();
+    };
+
+    window.switchTab = (t) => {
+      ["imp", "mcq", "bulk"].forEach(k => {
+        document.getElementById("panel-" + k).style.display = k === t ? "block" : "none";
+        document.getElementById("tab-" + k).classList.toggle("active", k === t);
+      });
+    };
+
+    function renderSubjectItems() {
+      const s = getSubj();
+      if (!s) {
+        document.getElementById("cnt-imp").textContent = "0";
+        document.getElementById("cnt-mcq").textContent = "0";
+        document.getElementById("list-imp").innerHTML = "<div class='meta'>Select or add a subject.</div>";
+        document.getElementById("list-mcq").innerHTML = "";
+        return;
+      }
+      document.getElementById("cnt-imp").textContent = s.imps.length;
+      document.getElementById("cnt-mcq").textContent = s.mcqs.length;
+
+      document.getElementById("list-imp").innerHTML = s.imps.map((i, idx) => `
+        <div class="item">
+          <div><strong>IMP ${i.num}:</strong> ${i.question} <span class="meta">(${i.unit || "General"})</span></div>
+          <button class="btn-red" onclick="delImp(${idx})">Delete</button>
+        </div>
+      `).join("") || "<div class='meta'>No IMPs yet.</div>";
+
+      document.getElementById("list-mcq").innerHTML = s.mcqs.map((m, idx) => `
+        <div class="item">
+          <div><strong>Q${idx+1}:</strong> ${m.q} <span class="meta">[Ans: ${["A","B","C","D"][m.ans]}]</span></div>
+          <button class="btn-red" onclick="delMcq(${idx})">Delete</button>
+        </div>
+      `).join("") || "<div class='meta'>No MCQs yet.</div>";
+    }
+
+    function readImageAsDataUrl(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.addImp = async () => {
+      const s = getSubj();
+      if (!s) return;
+      const unit = document.getElementById("imp-unit").value.trim() || "Unit 1";
+      const question = document.getElementById("imp-q").value.trim();
+      const quickRaw = document.getElementById("imp-quick").value.trim();
+      const fullRaw = document.getElementById("imp-full").value.trim();
+      const file = document.getElementById("imp-img").files[0];
+      const cap = document.getElementById("imp-cap").value.trim();
+      if (!question) return alert("Enter a question.");
+
+      const imgData = await readImageAsDataUrl(file);
+      const quick = quickRaw ? quickRaw.split(/\n+/).map(x => x.trim()).filter(Boolean) : [fullRaw.replace(/<[^>]+>/g, "").slice(0, 140)];
+      const fullHtml = fullRaw.includes("<") ? fullRaw : `<p>${fullRaw.replace(/\n/g, "<br>")}</p>`;
+      const diagrams = imgData ? [{ src: imgData, caption: cap }] : [];
+
+      s.imps.push({
+        id: s.id + "-imp-" + Date.now(),
+        num: s.imps.length + 1,
+        unit, question, quick, fullHtml, diagrams
+      });
+      document.getElementById("imp-q").value = "";
+      document.getElementById("imp-quick").value = "";
+      document.getElementById("imp-full").value = "";
+      document.getElementById("imp-img").value = "";
+      document.getElementById("imp-cap").value = "";
+      await saveCatalog("IMP added!");
+      renderSubjectItems();
+    };
+
+    window.delImp = async (idx) => {
+      const s = getSubj();
+      s.imps.splice(idx, 1);
+      s.imps.forEach((item, i) => item.num = i + 1);
+      await saveCatalog("IMP deleted!");
+      renderSubjectItems();
+    };
+
+    window.addMcq = async () => {
+      const s = getSubj();
+      if (!s) return;
+      const unit = document.getElementById("mcq-unit").value.trim() || "Unit 1";
+      const q = document.getElementById("mcq-q").value.trim();
+      const opts = [
+        document.getElementById("mcq-a").value.trim(),
+        document.getElementById("mcq-b").value.trim(),
+        document.getElementById("mcq-c").value.trim(),
+        document.getElementById("mcq-d").value.trim(),
+      ].filter(Boolean);
+      const ans = parseInt(document.getElementById("mcq-ans").value, 10) || 0;
+      const exp = document.getElementById("mcq-exp").value.trim();
+      if (!q || opts.length < 2) return alert("Enter question and at least 2 options.");
+
+      s.mcqs.push({ id: s.id + "-mcq-" + Date.now(), unit, q, opts, ans, exp });
+      ["mcq-q","mcq-a","mcq-b","mcq-c","mcq-d","mcq-exp"].forEach(id => document.getElementById(id).value = "");
+      await saveCatalog("MCQ added!");
+      renderSubjectItems();
+    };
+
+    window.delMcq = async (idx) => {
+      const s = getSubj();
+      s.mcqs.splice(idx, 1);
+      await saveCatalog("MCQ deleted!");
+      renderSubjectItems();
+    };
+
+    window.bulkImportMcqs = async () => {
+      const s = getSubj();
+      if (!s) return;
+      const raw = document.getElementById("bulk-text").value.trim();
+      if (!raw) return;
+      let added = 0;
+      if (raw.startsWith("[")) {
+        const arr = JSON.parse(raw);
+        arr.forEach((m, i) => {
+          s.mcqs.push({ id: s.id + "-mcq-" + Date.now() + "-" + i, unit: m.unit || "General", q: m.q, opts: m.opts, ans: m.ans || 0, exp: m.exp || "" });
+          added++;
+        });
+      } else {
+        const blocks = raw.split(/\n\s*\n/);
+        blocks.forEach((blk, bi) => {
+          const lines = blk.split(/\n/).map(l => l.trim()).filter(Boolean);
+          let q = "", opts = [], ans = 0, exp = "";
+          lines.forEach(l => {
+            if (/^Q[:.\s]/i.test(l)) q = l.replace(/^Q[:.\s]+/i, "");
+            else if (/^[A-D][).:\s]/i.test(l)) opts.push(l.replace(/^[A-D][).:\s]+/i, ""));
+            else if (/^Ans[:.\s]/i.test(l)) {
+              const ch = l.replace(/^Ans[:.\s]+/i, "").trim().toUpperCase()[0];
+              ans = Math.max(0, ["A","B","C","D"].indexOf(ch));
+            } else if (/^Exp[:.\s]/i.test(l)) exp = l.replace(/^Exp[:.\s]+/i, "");
+          });
+          if (q && opts.length >= 2) {
+            s.mcqs.push({ id: s.id + "-mcq-" + Date.now() + "-" + bi, unit: "General", q, opts, ans, exp });
+            added++;
+          }
+        });
+      }
+      if (!added) return alert("No valid MCQs parsed.");
+      document.getElementById("bulk-text").value = "";
+      await saveCatalog(`Imported ${added} MCQs!`);
+      renderSubjectItems();
+    };
+
+    window.bulkImportImps = async () => {
+      const s = getSubj();
+      if (!s) return;
+      const raw = document.getElementById("bulk-text").value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\n/).map(l => l.trim()).filter(Boolean);
+      lines.forEach((line, i) => {
+        s.imps.push({
+          id: s.id + "-imp-" + Date.now() + "-" + i,
+          num: s.imps.length + 1,
+          unit: "General",
+          question: line.replace(/^\d+[.)]\s*/, ""),
+          quick: ["Review key points for this topic."],
+          fullHtml: "<p>Edit full answer in Admin.</p>",
+          diagrams: []
+        });
+      });
+      document.getElementById("bulk-text").value = "";
+      await saveCatalog(`Imported ${lines.length} IMP questions!`);
+      renderSubjectItems();
+    };
+
+    if (adminKey) login();
+  </script>
+</body>
+</html>
